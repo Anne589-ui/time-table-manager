@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nyeri timetable</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --border: #e0e0e0;
+      --text: #1a1a1a;
+      --text-muted: #6b6b6b;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --danger: #dc2626;
+      --danger-light: #fef2f2;
+      --success: #16a34a;
+      --success-light: #f0fdf4;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 60px;
+    }
+
+    header h1 {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    header span {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 60px);
+    }
+
+    nav {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+    }
+
+    nav .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 0.75rem;
+      margin-bottom: 6px;
+    }
+
+    nav button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 2px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    nav button:hover { background: var(--bg); color: var(--text); }
+
+    nav button.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    nav .icon { font-size: 18px; }
+
+    main {
+      padding: 2rem;
+      max-width: 900px;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .page-header h2 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .form-row.single { grid-template-columns: 1fr; }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .btn-sm:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+
+    .toast {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .toast.success { background: var(--success-light); color: var(--success); display: block; }
+    .toast.error { background: var(--danger-light); color: var(--danger); display: block; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+
+    .stat-card .label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-card .value {
+      font-size: 26px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+  </svg>
+  <h1>Nyeri Timetable</h1> Timetable</h1>
+  <span>— School Scheduling System</span>
+</header>
+
+<div class="layout">
+  <nav>
+    <div class="nav-label">Menu</div>
+    <button class="active" onclick="showPage('dashboard', this)">
+      <span class="icon">📊</span> Dashboard
+    </button>
+    <button onclick="showPage('courses', this)">
+      <span class="icon">📚</span> Courses
+    </button>
+    <button onclick="showPage('instructors', this)">
+      <span class="icon">👤</span> Instructors
+    </button>
+    <button onclick="showPage('rooms', this)">
+      <span class="icon">🏛️</span> Rooms
+    </button>
+    <button onclick="showPage('timetable', this)">
+      <span class="icon">📅</span> Timetable
+    </button>
+  </nav>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h2>Dashboard</h2>
+        <p>Overview of your scheduling data</p>
+      </div>
+      <div class="stats">
+        <div class="stat-card">
+          <div class="label">Courses</div>
+          <div class="value" id="stat-courses">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Instructors</div>
+          <div class="value" id="stat-instructors">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Rooms</div>
+          <div class="value" id="stat-rooms">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Scheduled Entries</div>
+          <div class="value" id="stat-entries">0</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Recent Timetable Entries</h3>
+        <div id="dashboard-table"><p class="empty-state">No entries yet.</p></div>
+      </div>
+    </div>
+
+    <!-- COURSES -->
+    <div id="page-courses" class="page">
+      <div class="page-header">
+        <h2>Courses</h2>
+        <p>Add and manage available courses</p>
+      </div>
+      <div class="card">
+        <h3>Add Course</h3>
+        <div id="toast-course" class="toast"></div>
+        <div class="form-row">
+          <input type="text" id="courseName" placeholder="Course name" />
+          <input type="number" id="courseDuration" placeholder="Duration (hours)" min="1" />
+        </div>
+        <button class="btn btn-primary" onclick="addCourse()">Add Course</button>
+      </div>
+      <div class="card">
+        <h3>All Courses</h3>
+        <div id="course-table"><p class="empty-state">No courses yet.</p></div>
+      </div>
+    </div>
+
+    <!-- INSTRUCTORS -->
+    <div id="page-instructors" class="page">
+      <div class="page-header">
+        <h2>Instructors</h2>
+        <p>Add and manage instructors</p>
+      </div>
+      <div class="card">
+        <h3>Add Instructor</h3>
+        <div id="toast-instructor" class="toast"></div>
+        <div class="form-row">
+          <input type="text" id="instructorName" placeholder="Instructor name" />
+          <input type="text" id="instructorAvailability" placeholder="Availability (e.g. Mon–Fri)" />
+        </div>
+        <button class="btn btn-primary" onclick="addInstructor()">Add Instructor</button>
+      </div>
+      <div class="card">
+        <h3>All Instructors</h3>
+        <div id="instructor-table"><p class="empty-state">No instructors yet.</p></div>
+      </div>
+    </div>
+
+    <!-- ROOMS -->
+    <div id="page-rooms" class="page">
+      <div class="page-header">
+        <h2>Rooms</h2>
+        <p>Add and manage rooms</p>
+      </div>
+      <div class="card">
+        <h3>Add Room</h3>
+        <div id="toast-room" class="toast"></div>
+        <div class="form-row">
+          <input type="text" id="roomName" placeholder="Room name" />
+          <input type="number" id="roomCapacity" placeholder="Capacity" min="1" />
+        </div>
+        <button class="btn btn-primary" onclick="addRoom()">Add Room</button>
+      </div>
+      <div class="card">
+        <h3>All Rooms</h3>
+        <div id="room-table"><p class="empty-state">No rooms yet.</p></div>
+      </div>
+    </div>
+
+    <!-- TIMETABLE -->
+    <div id="page-timetable" class="page">
+      <div class="page-header">
+        <h2>Timetable</h2>
+        <p>Schedule classes by assigning courses, instructors, rooms, and timeslots</p>
+      </div>
+      <div class="card">
+        <h3>New Entry</h3>
+        <div id="toast-timetable" class="toast"></div>
+        <div class="form-row">
+          <select id="ttCourse"><option value="">Select course</option></select>
+          <select id="ttInstructor"><option value="">Select instructor</option></select>
+        </div>
+        <div class="form-row">
+          <select id="ttRoom"><option value="">Select room</option></select>
+          <input type="text" id="ttTimeslot" placeholder="Timeslot (e.g. Monday 9AM)" />
+        </div>
+        <button class="btn btn-primary" onclick="generateEntry()">Generate Entry</button>
+      </div>
+      <div class="card">
+        <h3>All Entries</h3>
+        <div id="timetable-table"><p class="empty-state">No entries yet.</p></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:5000';
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'timetable') loadDropdowns();
+  if (name === 'dashboard') loadDashboard();
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+
+function toast(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'toast ' + type;
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+// ── Courses ───────────────────────────────────────────────────────────────────
+
+async function addCourse() {
+  const name = document.getElementById('courseName').value.trim();
+  const duration = document.getElementById('courseDuration').value;
+  if (!name || !duration) return toast('toast-course', 'Please fill in all fields.', 'error');
+  try {
+    const res = await fetch(`${API}/course`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ course_name: name, duration: parseInt(duration) })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast('toast-course', data.error, 'error');
+    document.getElementById('courseName').value = '';
+    document.getElementById('courseDuration').value = '';
+    toast('toast-course', `Course "${name}" added (ID ${data.id}).`, 'success');
+    loadCourses();
+  } catch { toast('toast-course', 'Could not connect to server.', 'error'); }
+}
+
+async function loadCourses() {
+  try {
+    const res = await fetch(`${API}/courses`);
+    const courses = await res.json();
+    const el = document.getElementById('course-table');
+    if (!courses.length) { el.innerHTML = '<p class="empty-state">No courses yet.</p>'; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Course Name</th><th>Duration</th><th></th></tr></thead>
+      <tbody>${courses.map(c => `<tr>
+        <td><span class="badge">#${c.id}</span></td>
+        <td>${c.name}</td>
+        <td>${c.duration}h</td>
+        <td><button class="btn-sm" onclick="deleteCourse(${c.id})">Delete</button></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    updateStat('stat-courses', courses.length);
+  } catch {}
+}
+
+async function deleteCourse(id) {
+  if (!confirm('Delete this course?')) return;
+  await fetch(`${API}/course/${id}`, { method: 'DELETE' });
+  loadCourses();
+}
+
+// ── Instructors ───────────────────────────────────────────────────────────────
+
+async function addInstructor() {
+  const name = document.getElementById('instructorName').value.trim();
+  const availability = document.getElementById('instructorAvailability').value.trim();
+  if (!name || !availability) return toast('toast-instructor', 'Please fill in all fields.', 'error');
+  try {
+    const res = await fetch(`${API}/instructor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, availability })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast('toast-instructor', data.error, 'error');
+    document.getElementById('instructorName').value = '';
+    document.getElementById('instructorAvailability').value = '';
+    toast('toast-instructor', `Instructor "${name}" added (ID ${data.id}).`, 'success');
+    loadInstructors();
+  } catch { toast('toast-instructor', 'Could not connect to server.', 'error'); }
+}
+
+async function loadInstructors() {
+  try {
+    const res = await fetch(`${API}/instructors`);
+    const instructors = await res.json();
+    const el = document.getElementById('instructor-table');
+    if (!instructors.length) { el.innerHTML = '<p class="empty-state">No instructors yet.</p>'; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Name</th><th>Availability</th><th></th></tr></thead>
+      <tbody>${instructors.map(i => `<tr>
+        <td><span class="badge">#${i.id}</span></td>
+        <td>${i.name}</td>
+        <td>${i.availability}</td>
+        <td><button class="btn-sm" onclick="deleteInstructor(${i.id})">Delete</button></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    updateStat('stat-instructors', instructors.length);
+  } catch {}
+}
+
+async function deleteInstructor(id) {
+  if (!confirm('Delete this instructor?')) return;
+  await fetch(`${API}/instructor/${id}`, { method: 'DELETE' });
+  loadInstructors();
+}
+
+// ── Rooms ─────────────────────────────────────────────────────────────────────
+
+async function addRoom() {
+  const name = document.getElementById('roomName').value.trim();
+  const capacity = document.getElementById('roomCapacity').value;
+  if (!name || !capacity) return toast('toast-room', 'Please fill in all fields.', 'error');
+  try {
+    const res = await fetch(`${API}/room`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room_name: name, capacity: parseInt(capacity) })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast('toast-room', data.error, 'error');
+    document.getElementById('roomName').value = '';
+    document.getElementById('roomCapacity').value = '';
+    toast('toast-room', `Room "${name}" added (ID ${data.id}).`, 'success');
+    loadRooms();
+  } catch { toast('toast-room', 'Could not connect to server.', 'error'); }
+}
+
+async function loadRooms() {
+  try {
+    const res = await fetch(`${API}/rooms`);
+    const rooms = await res.json();
+    const el = document.getElementById('room-table');
+    if (!rooms.length) { el.innerHTML = '<p class="empty-state">No rooms yet.</p>'; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Room Name</th><th>Capacity</th><th></th></tr></thead>
+      <tbody>${rooms.map(r => `<tr>
+        <td><span class="badge">#${r.id}</span></td>
+        <td>${r.name}</td>
+        <td>${r.capacity} seats</td>
+        <td><button class="btn-sm" onclick="deleteRoom(${r.id})">Delete</button></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    updateStat('stat-rooms', rooms.length);
+  } catch {}
+}
+
+async function deleteRoom(id) {
+  if (!confirm('Delete this room?')) return;
+  await fetch(`${API}/room/${id}`, { method: 'DELETE' });
+  loadRooms();
+}
+
+// ── Timetable ─────────────────────────────────────────────────────────────────
+
+async function loadDropdowns() {
+  try {
+    const [courses, instructors, rooms] = await Promise.all([
+      fetch(`${API}/courses`).then(r => r.json()),
+      fetch(`${API}/instructors`).then(r => r.json()),
+      fetch(`${API}/rooms`).then(r => r.json())
+    ]);
+    document.getElementById('ttCourse').innerHTML =
+      '<option value="">Select course</option>' + courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    document.getElementById('ttInstructor').innerHTML =
+      '<option value="">Select instructor</option>' + instructors.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+    document.getElementById('ttRoom').innerHTML =
+      '<option value="">Select room</option>' + rooms.map(r => `<option value="${r.id}">${r.name} (cap. ${r.capacity})</option>`).join('');
+  } catch {}
+}
+
+async function generateEntry() {
+  const course_id = document.getElementById('ttCourse').value;
+  const instructor_id = document.getElementById('ttInstructor').value;
+  const room_id = document.getElementById('ttRoom').value;
+  const timeslot = document.getElementById('ttTimeslot').value.trim();
+  if (!course_id || !instructor_id || !room_id || !timeslot)
+    return toast('toast-timetable', 'Please fill in all fields.', 'error');
+  try {
+    const res = await fetch(`${API}/generate_timetable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ course_id: parseInt(course_id), instructor_id: parseInt(instructor_id), room_id: parseInt(room_id), timeslot })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast('toast-timetable', data.error, 'error');
+    document.getElementById('ttTimeslot').value = '';
+    toast('toast-timetable', 'Entry scheduled successfully.', 'success');
+    loadTimetable();
+  } catch { toast('toast-timetable', 'Could not connect to server.', 'error'); }
+}
+
+async function loadTimetable() {
+  try {
+    const res = await fetch(`${API}/timetable`);
+    const entries = await res.json();
+    const el = document.getElementById('timetable-table');
+    if (!entries.length) { el.innerHTML = '<p class="empty-state">No entries yet.</p>'; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Course</th><th>Instructor</th><th>Room</th><th>Timeslot</th><th></th></tr></thead>
+      <tbody>${entries.map(e => `<tr>
+        <td><span class="badge">#${e.id}</span></td>
+        <td>${e.course_name}</td>
+        <td>${e.instructor_name}</td>
+        <td>${e.room_name}</td>
+        <td>${e.timeslot}</td>
+        <td><button class="btn-sm" onclick="deleteEntry(${e.id})">Delete</button></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    updateStat('stat-entries', entries.length);
+  } catch {}
+}
+
+async function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  await fetch(`${API}/timetable/${id}`, { method: 'DELETE' });
+  loadTimetable();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+
+async function loadDashboard() {
+  try {
+    const [courses, instructors, rooms, entries] = await Promise.all([
+      fetch(`${API}/courses`).then(r => r.json()),
+      fetch(`${API}/instructors`).then(r => r.json()),
+      fetch(`${API}/rooms`).then(r => r.json()),
+      fetch(`${API}/timetable`).then(r => r.json())
+    ]);
+    updateStat('stat-courses', courses.length);
+    updateStat('stat-instructors', instructors.length);
+    updateStat('stat-rooms', rooms.length);
+    updateStat('stat-entries', entries.length);
+    const el = document.getElementById('dashboard-table');
+    const recent = entries.slice(-5).reverse();
+    if (!recent.length) { el.innerHTML = '<p class="empty-state">No entries yet.</p>'; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Course</th><th>Instructor</th><th>Room</th><th>Timeslot</th></tr></thead>
+      <tbody>${recent.map(e => `<tr>
+        <td><span class="badge">#${e.id}</span></td>
+        <td>${e.course_name}</td>
+        <td>${e.instructor_name}</td>
+        <td>${e.room_name}</td>
+        <td>${e.timeslot}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  } catch {}
+}
+
+function updateStat(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
